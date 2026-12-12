@@ -1,0 +1,413 @@
+{
+  "schema": "ai-rm/queue-comparison/v1",
+  "checkpoint_sha256": "362173340851af5918d619d89dec00f141bee618ee745411b22e13e682ad46c6",
+  "environment": "synthetic queue only",
+  "deadline_ms": 400,
+  "steps_per_seed": 512,
+  "mean_per_seed": {
+    "random": {
+      "misses": 239.33333333333334,
+      "p90_ms": 694.25
+    },
+    "shortest_queue": {
+      "misses": 174.08333333333334,
+      "p90_ms": 589
+    },
+    "simulator_cost": {
+      "misses": 162.25,
+      "p90_ms": 558.4166666666666
+    },
+    "mixed_demonstrator": {
+      "misses": 178.08333333333334,
+      "p90_ms": 581.1666666666666
+    },
+    "decision_transformer": {
+      "misses": 164.33333333333334,
+      "p90_ms": 561.9166666666666
+    }
+  },
+  "dt_minus_baseline": {
+    "random": {
+      "misses": {
+        "mean_delta": -75,
+        "wins": 12,
+        "ties": 0,
+        "losses": 0
+      },
+      "p90_ms": {
+        "mean_delta": -132.33333333333334,
+        "wins": 12,
+        "ties": 0,
+        "losses": 0
+      }
+    },
+    "shortest_queue": {
+      "misses": {
+        "mean_delta": -9.75,
+        "wins": 11,
+        "ties": 0,
+        "losses": 1
+      },
+      "p90_ms": {
+        "mean_delta": -27.083333333333332,
+        "wins": 12,
+        "ties": 0,
+        "losses": 0
+      }
+    },
+    "simulator_cost": {
+      "misses": {
+        "mean_delta": 2.0833333333333335,
+        "wins": 3,
+        "ties": 1,
+        "losses": 8
+      },
+      "p90_ms": {
+        "mean_delta": 3.5,
+        "wins": 2,
+        "ties": 3,
+        "losses": 7
+      }
+    },
+    "mixed_demonstrator": {
+      "misses": {
+        "mean_delta": -13.75,
+        "wins": 12,
+        "ties": 0,
+        "losses": 0
+      },
+      "p90_ms": {
+        "mean_delta": -19.25,
+        "wins": 12,
+        "ties": 0,
+        "losses": 0
+      }
+    }
+  },
+  "trials": [
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 78,
+      "results": {
+        "random": {
+          "misses": 229,
+          "p90_ms": 696
+        },
+        "shortest_queue": {
+          "misses": 171,
+          "p90_ms": 576
+        },
+        "simulator_cost": {
+          "misses": 168,
+          "p90_ms": 546
+        },
+        "mixed_demonstrator": {
+          "misses": 182,
+          "p90_ms": 560
+        },
+        "decision_transformer": {
+          "misses": 172,
+          "p90_ms": 546
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 79,
+      "results": {
+        "random": {
+          "misses": 261,
+          "p90_ms": 716
+        },
+        "shortest_queue": {
+          "misses": 198,
+          "p90_ms": 611
+        },
+        "simulator_cost": {
+          "misses": 185,
+          "p90_ms": 578
+        },
+        "mixed_demonstrator": {
+          "misses": 202,
+          "p90_ms": 606
+        },
+        "decision_transformer": {
+          "misses": 183,
+          "p90_ms": 578
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 80,
+      "results": {
+        "random": {
+          "misses": 244,
+          "p90_ms": 722
+        },
+        "shortest_queue": {
+          "misses": 161,
+          "p90_ms": 607
+        },
+        "simulator_cost": {
+          "misses": 152,
+          "p90_ms": 574
+        },
+        "mixed_demonstrator": {
+          "misses": 177,
+          "p90_ms": 591
+        },
+        "decision_transformer": {
+          "misses": 151,
+          "p90_ms": 573
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 81,
+      "results": {
+        "random": {
+          "misses": 242,
+          "p90_ms": 688
+        },
+        "shortest_queue": {
+          "misses": 171,
+          "p90_ms": 594
+        },
+        "simulator_cost": {
+          "misses": 157,
+          "p90_ms": 533
+        },
+        "mixed_demonstrator": {
+          "misses": 168,
+          "p90_ms": 578
+        },
+        "decision_transformer": {
+          "misses": 160,
+          "p90_ms": 536
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 82,
+      "results": {
+        "random": {
+          "misses": 227,
+          "p90_ms": 677
+        },
+        "shortest_queue": {
+          "misses": 169,
+          "p90_ms": 585
+        },
+        "simulator_cost": {
+          "misses": 161,
+          "p90_ms": 557
+        },
+        "mixed_demonstrator": {
+          "misses": 183,
+          "p90_ms": 584
+        },
+        "decision_transformer": {
+          "misses": 160,
+          "p90_ms": 568
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 83,
+      "results": {
+        "random": {
+          "misses": 256,
+          "p90_ms": 691
+        },
+        "shortest_queue": {
+          "misses": 188,
+          "p90_ms": 615
+        },
+        "simulator_cost": {
+          "misses": 174,
+          "p90_ms": 590
+        },
+        "mixed_demonstrator": {
+          "misses": 190,
+          "p90_ms": 613
+        },
+        "decision_transformer": {
+          "misses": 179,
+          "p90_ms": 587
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 84,
+      "results": {
+        "random": {
+          "misses": 237,
+          "p90_ms": 693
+        },
+        "shortest_queue": {
+          "misses": 192,
+          "p90_ms": 594
+        },
+        "simulator_cost": {
+          "misses": 173,
+          "p90_ms": 567
+        },
+        "mixed_demonstrator": {
+          "misses": 182,
+          "p90_ms": 582
+        },
+        "decision_transformer": {
+          "misses": 176,
+          "p90_ms": 571
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 85,
+      "results": {
+        "random": {
+          "misses": 256,
+          "p90_ms": 696
+        },
+        "shortest_queue": {
+          "misses": 200,
+          "p90_ms": 608
+        },
+        "simulator_cost": {
+          "misses": 191,
+          "p90_ms": 575
+        },
+        "mixed_demonstrator": {
+          "misses": 202,
+          "p90_ms": 594
+        },
+        "decision_transformer": {
+          "misses": 195,
+          "p90_ms": 583
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 86,
+      "results": {
+        "random": {
+          "misses": 248,
+          "p90_ms": 697
+        },
+        "shortest_queue": {
+          "misses": 168,
+          "p90_ms": 567
+        },
+        "simulator_cost": {
+          "misses": 158,
+          "p90_ms": 543
+        },
+        "mixed_demonstrator": {
+          "misses": 169,
+          "p90_ms": 581
+        },
+        "decision_transformer": {
+          "misses": 160,
+          "p90_ms": 556
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 87,
+      "results": {
+        "random": {
+          "misses": 244,
+          "p90_ms": 724
+        },
+        "shortest_queue": {
+          "misses": 175,
+          "p90_ms": 576
+        },
+        "simulator_cost": {
+          "misses": 166,
+          "p90_ms": 556
+        },
+        "mixed_demonstrator": {
+          "misses": 183,
+          "p90_ms": 578
+        },
+        "decision_transformer": {
+          "misses": 166,
+          "p90_ms": 556
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 88,
+      "results": {
+        "random": {
+          "misses": 200,
+          "p90_ms": 623
+        },
+        "shortest_queue": {
+          "misses": 116,
+          "p90_ms": 512
+        },
+        "simulator_cost": {
+          "misses": 101,
+          "p90_ms": 494
+        },
+        "mixed_demonstrator": {
+          "misses": 125,
+          "p90_ms": 500
+        },
+        "decision_transformer": {
+          "misses": 102,
+          "p90_ms": 495
+        }
+      }
+    },
+    {
+      "environment": "synthetic queue only",
+      "steps": 512,
+      "seed": 89,
+      "results": {
+        "random": {
+          "misses": 228,
+          "p90_ms": 708
+        },
+        "shortest_queue": {
+          "misses": 180,
+          "p90_ms": 623
+        },
+        "simulator_cost": {
+          "misses": 161,
+          "p90_ms": 588
+        },
+        "mixed_demonstrator": {
+          "misses": 174,
+          "p90_ms": 607
+        },
+        "decision_transformer": {
+          "misses": 168,
+          "p90_ms": 594
+        }
+      }
+    }
+  ]
+}

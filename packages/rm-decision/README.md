@@ -151,3 +151,51 @@ History uses logged past actions, reset each replay batch and every eight steps.
 actions. Logit and MLP require Brier improvement above 0.005 against both prior and incumbent.
 Before live use, validate on separate hardware runs against native queue/KV/prefix routing, including
 tail latency, errors and overhead. No production authorizations, traffic switching or EPP hooks are added.
+
+## Selecting a routing model
+
+Start the two-replica lab with the **17,890-parameter Decision Transformer** in this package.
+Its two discrete actions map to the two fixed replicas. The two layers, four heads, width 32
+and eight-step history keep the initial comparison small enough for CPU shadow experiments.
+Use the synthetic queue checkpoint to initialize fine-tuning. The
+[original implementation](https://github.com/kzl/decision-transformer) and
+[Hugging Face model](https://huggingface.co/docs/transformers/model_doc/decision_transformer)
+are useful references. A Hopper locomotion checkpoint uses unrelated observations and continuous
+control outputs. It would need new input and action mappings and a fresh validation study.
+
+### Reproduce the comparison
+
+From packages/rm-decision with PyTorch CPU 2.9.1 and Python 3.12, using fresh filenames:
+
+    python -m examples.pretrain init-dt.json
+    python -m examples.compare_seeds init-dt.json > comparison.json
+
+[Recorded trials and checkpoint SHA-256](examples/queue-comparison.json) cover seeds 78–89,
+including the original example seed 78. Training used seed 76 and the agreement check used 77.
+One fixed checkpoint, 512 decisions per seed, 400 ms deadline. Each policy sees the same
+external draws within a seed and changes its own queue. The random policy now has a separate
+random stream, so its earlier single-seed result can differ. Lower is better.
+
+| Policy | Mean misses per 512 | Mean simulated p90 (ms) |
+|---|---:|---:|
+| Random | 239.33 | 694.25 |
+| Shortest queue | 174.08 | 589.00 |
+| Mixed demonstrator | 178.08 | 581.17 |
+| Compact DT | 164.33 | 561.92 |
+| Known simulator cost | 162.25 | 558.42 |
+
+The DT had fewer misses in 11 of 12 comparisons with shortest queue and lower p90 in all 12.
+The rule with privileged knowledge of the simulator's 55 ms queue coefficient beat the DT on
+both means. Include a cost rule calibrated from training data in the hardware study.
+These are averages of per-seed percentiles and counts. They exclude scorer runtime, KV effects,
+real queues and training-seed uncertainty. They do not establish superiority to native EPP.
+
+### Work queue
+
+Track [#82](https://github.com/ai-computing/ai-rm/issues/82).
+Start with [paired A100 trials](https://github.com/ai-computing/ai-rm/issues/80).
+[Compare models](https://github.com/ai-computing/ai-rm/issues/81) using the same eligible endpoints
+and outcomes. Measure CPU p99 scoring cost, errors, SLO misses, throughput and tail latency.
+Test a wider 4-layer, 4-head, width-64, 16-step model only if removing history hurts and the
+latency budget permits it. Keep native routing authoritative during
+[shadow integration](https://github.com/ai-computing/ai-rm/issues/79).

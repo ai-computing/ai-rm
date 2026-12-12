@@ -1,6 +1,8 @@
 # Roadmap: closing the gaps
 
 [한국어](ko/roadmap.md)
+Learned routing is tracked in [#82](https://github.com/ai-computing/ai-rm/issues/82). See the [model comparison and next experiments](../packages/rm-decision/README.md#selecting-a-routing-model).
+
 
 A comparison against current systems (llm-d, NVIDIA Dynamo, vLLM + NIXL/LMCache, Mooncake, DistServe/Splitwise,
 HexGen-2/Helix/ThunderServe) found one thing nobody else ships: prefill/decode serving across NPUs from
