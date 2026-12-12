@@ -172,6 +172,30 @@ Examples: [`examples/spec.yaml`](examples/spec.yaml) (RNGD+RNGD over shm, with a
 [`examples/optimal.yaml`](examples/optimal.yaml) (optimal, `kv_transport: auto`, budget 6),
 [`examples/multi-pool.yaml`](examples/multi-pool.yaml) (two models: Llama-3.1-8B PD and Qwen3-4B aggregated).
 
+## Review a Gateway handoff to llm-d
+
+    python -m rm_controller.route_plan --context lab --namespace llm-serving --gateway llm-d-gateway --route openai-route --path /chat --service chat-api --pool chat-pool --role serve --model example/test --model-label chat --generation 3
+
+This command only calls kubectl get. Allow namespaced reads of the airm-placement ConfigMap,
+HTTPRoute, v1 InferencePool and EPP Service plus listing Pods and EndpointSlices. Use the current
+placement generation. Supply the model ID and its expected llm-d.ai/model label separately.
+The pool must select a single model and role (serve, including an absent role label, or decode).
+A separate P/D gateway, prefill routing and multi-model pools require their own integration.
+The cold-start CLI alone does not write placement decisions.
+
+A single local Gateway must confirm Accepted and ResolvedRefs for the current route generation.
+The planner checks a local fail-closed EPP with a ready endpoint, and at least one Ready serving Pod.
+All selected Ready pods must be on placement nodes. No card ownership, EPP scoring, build identity,
+prefix hits or inference success can be inferred from these checks. Only a single unconditional
+PathPrefix with one expected local Service is eligible. Review overlapping routes and filters separately.
+
+On review, inspect the JSON patch, especially the old backend test. Save the original route for recovery.
+Only the chosen backendRefs changes. Tests guard route UID, version, matches and backend. Re-plan on any
+change. Reads across resources are not atomic. Never use the result as a continuous placement filter.
+After an operator switches the route, rerun for already_routed and current_gateway_status=accepted.
+Check an actual inference through the Gateway, and restore the original backend against a fresh version
+if necessary. The native EPP still picks each endpoint using its configured queue/KV/prefix policy.
+
 ## 🔁 Control loop
 
 **Re-placement (W5).** A decision that is still valid is kept, so a recovered node does not move running pools. When a

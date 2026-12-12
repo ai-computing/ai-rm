@@ -169,6 +169,28 @@ prefill/decode 경로를 기술할 뿐 다른 모델의 단일 카드 서빙은 
 [`examples/optimal.yaml`](examples/optimal.yaml)(optimal, `kv_transport: auto`, budget 6),
 [`examples/multi-pool.yaml`](examples/multi-pool.yaml)(두 모델: Llama-3.1-8B PD와 Qwen3-4B aggregated).
 
+## llm-d Gateway 경로 전환 사전 점검
+
+    python -m rm_controller.route_plan --context lab --namespace llm-serving --gateway llm-d-gateway --route openai-route --path /chat --service chat-api --pool chat-pool --role serve --model example/test --model-label chat --generation 3
+
+kubectl get만 호출합니다. 네임스페이스 안의 airm-placement ConfigMap, HTTPRoute, v1 InferencePool,
+EPP Service 조회와 Pod, EndpointSlice 목록 조회 권한이 필요합니다. 현재 배치 세대, 모델 ID와 예상
+llm-d.ai/model 라벨을 지정하세요. 풀은 한 모델과 역할만 선택해야 합니다. 역할은 serve(라벨 생략 가능)
+또는 decode입니다. 별도 P/D 게이트웨이, prefill 라우팅과 다중 모델 풀은 추가 연동이 필요합니다.
+콜드 스타트 CLI만으로는 배치 결정이 기록되지 않습니다.
+
+같은 네임스페이스의 단일 Gateway가 현재 경로 세대에서 Accepted와 ResolvedRefs를 확인해야 합니다.
+실패 시 차단하는 EPP에 준비된 엔드포인트가 있고, 준비된 서빙 Pod가 하나 이상이며 모두 지정 노드에
+있는지 검사합니다. 장치 소유권, 실제 EPP 점수, 로드한 빌드, 프리픽스 적중이나 추론 성공까지는 확인하지
+않습니다. 부가 조건 없는 단일 PathPrefix와 지정한 로컬 Service 하나만 지원합니다. 겹치는 다른 경로와
+필터는 별도로 검토하세요.
+
+review 결과의 JSON 패치와 기존 백엔드 검사를 확인하고 원래 경로를 복구용으로 보관하세요. 패치는 경로
+UID, 버전, 매칭 조건과 기존 백엔드를 검사하고 선택한 backendRefs만 변경합니다. 변경 시 다시 계획하세요.
+여러 리소스 조회는 원자적이지 않으며 이후 배치까지 계속 제한하지 않습니다. 운영자가 전환한 뒤 다시 실행해
+already_routed 및 current_gateway_status=accepted를 확인하세요. 실제 Gateway 추론을 검증하고 필요하면
+최신 버전 기준으로 기존 백엔드를 복원하세요. 각 요청의 엔드포인트는 기존 EPP가 큐·KV·프리픽스 정책에 따라 선택합니다.
+
 ## 🔁 제어 루프
 
 **재배치 (W5).** 아직 유효한 결정은 유지하므로, 노드가 복구돼도 실행 중인 풀을 옮기지 않습니다. 배치된 카드가 사라지거나
