@@ -49,6 +49,17 @@ def report(before=None, after=None, locality=None, start=None):
                                                        "suggested_node", "action", "nodes")}
     if start is not None:
         result["start"] = {k: start[k] for k in ("node", "action", "units", "watts", "millicents_hour")}
+        if "rollout" in start:
+            outcome, rollback = start["rollout"], start["rollback"]
+            if (outcome not in ("available", "deadline_exceeded", "timeout", "ownership_lost")
+                    or rollback not in ("none", "patch_accepted")
+                    or (rollback == "patch_accepted" and outcome != "deadline_exceeded")
+                    or start["action"] != "patched" or type(start["generation"]) is not int
+                    or start["generation"] < 1):
+                raise ValueError("inconsistent rollout evidence")
+            result["start"].update(rollout=outcome, rollback=rollback, generation=start["generation"])
+        elif "rollback" in start or "generation" in start:
+            raise ValueError("missing rollout outcome")
     if len(result) == 1:
         raise ValueError("provide at least one input")
     return result
@@ -83,8 +94,17 @@ th:first-child{text-align:left}b{color:#006b61}meter{display:block;margin-left:a
                   details({k: v for k, v in obj.items() if k != "nodes"}),
                   "<h3>Node observations</h3>", details(obj["nodes"]), "</section>"]
     if "start" in data:
-        parts += ["<section><h2>02 · Start gate</h2>", details(data["start"]),
-                  "<small>Power and cost are estimates. A patch does not confirm a rollout.</small></section>"]
+        start = data["start"]
+        message = {
+            "available": "Deployment available · inference unverified",
+            "deadline_exceeded": "Rollout failed · progress deadline exceeded",
+            "timeout": "Observation timed out · check Deployment",
+            "ownership_lost": "Deployment changed · check current revision",
+        }.get(start.get("rollout"), "Rollout unverified")
+        if start.get("rollback") == "patch_accepted":
+            message += " · rollback requested, scale-down unverified"
+        parts += ["<section><h2>02 · Start gate</h2><strong>", message, "</strong>", details(start),
+                  "<small>Power and cost are estimates.</small></section>"]
     if "benchmark" in data:
         meta = data["benchmark"]
         parts += ["<section><h2>03 · Matched benchmark</h2><b>", e(meta["source"]).upper(),
