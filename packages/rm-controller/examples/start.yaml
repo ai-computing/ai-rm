@@ -1,0 +1,6 @@
+pools:
+  - pool: chat
+    model: example/test
+    serve:
+      accelerator: furiosa.RNGD
+      count: 2
