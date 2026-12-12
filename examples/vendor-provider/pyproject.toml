@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "airm-example-device"
+version = "0.1.0"
+requires-python = ">=3.9"
+dependencies = ["rm-core>=0.1.2,<0.2"]
+
+[project.entry-points."airm.accelerator_providers"]
+example-device = "example_device:Provider"
+
+[tool.setuptools]
+py-modules = ["example_device"]
