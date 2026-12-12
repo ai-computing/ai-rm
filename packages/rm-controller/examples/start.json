@@ -1,0 +1,19 @@
+{
+  "schema": "ai-rm/start/v1",
+  "context": "lab",
+  "namespace": "team-a",
+  "deployment": "chat",
+  "reservation": "team-a-chat-001",
+  "pool": "chat",
+  "model": "example/test",
+  "accelerator": "furiosa.RNGD",
+  "target": "v-0123456789abcdef/b-0123456789ab",
+  "resource": "example.org/card",
+  "max_units": 2,
+  "max_watts": 300,
+  "max_millicents_hour": 25000,
+  "nodes": {
+    "a": {"watts_per_unit": 100, "millicents_per_unit_hour": 9000},
+    "b": {"watts_per_unit": 110, "millicents_per_unit_hour": 10000}
+  }
+}

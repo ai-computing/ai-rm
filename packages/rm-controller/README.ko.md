@@ -375,3 +375,32 @@ A100 수치는 일부 추정입니다(prefill 속도와 batch 1 TPOT는 데이�
 `LMD_ONGGI`, `LMD_ONGGI_RESOURCE`, `LMD_ONGGI_UNITS`를 설정하고 Onggi를 지원하는 lmd-top에서 JSON을 수집합니다. 고정된 P2 저장소만으로는 필요한 CRD가 제공되지 않습니다. 같은 컨텍스트에서 `--snapshot`으로 Node와 AcceleratorProfile 목록을 읽고 `--save-bundle`로 새 파일에 저장할 수 있습니다. `--bundle`은 클러스터에 접속하지 않습니다. 두 경로 모두 기본 120초, 최대 900초까지 관측 시각을 검사합니다. 캡처에는 운영 정보가 포함되므로 Git에 올리지 마세요.
 
 정비 중이거나 압박 상태인 노드, 장애 카드, 자원 부족과 정보 누락을 걸러냅니다. 개별 카드의 점유 여부를 확정할 수 없어 노드만 추천합니다. 캐시 우선 배치가 최고 연산 성능을 보장하지는 않습니다. 종료 코드 0은 추천 가능, 1은 후보 없음, 2는 잘못된 입력이나 관측 오류입니다. `--draft-prefetch`는 필요한 경우에만 15분 내 준비, 60분 후 보유 종료 조건의 초안을 출력합니다. 배포, 예약 생성, ConfigMap 변경은 수행하지 않습니다.
+
+### 선택적 콜드 스타트 (v1)
+
+운영자가 관리하는 [정책](examples/start.json)과 [단일 serve 요청](examples/start.yaml)을 사용합니다.
+노드별 빌드 상태를 제공하는 클러스터 범위 onggi.io/v1alpha1 OnggiPrefetch CRD와 리소스가 명시된
+lmd-top/agent-state/v2가 필요합니다. 기본 서브모듈 버전만으로는 지원을 보장하지 않습니다.
+동일한 컨텍스트, 리소스, 빌드의 lmd-top --json 출력으로 latest.json을 주기적으로 원자 교체하세요.
+
+    python -m rm_controller.ready_start --policy examples/start.json --spec examples/start.yaml --snapshot latest.json
+
+기본은 조회 전용입니다. 실행하려면 `--execute --wait 600`을 추가합니다. 5초마다 스냅샷, 노드, 프로파일,
+Deployment와 지정한 예약을 다시 조회합니다. 실행마다 고유 이름을 사용하세요. 예약은 한 번만 생성하며
+기존 예약을 덮어쓰지 않습니다(마감 15분, 종료 60분). 최신 세대와 대상 노드·빌드가 Ready이고 잔여 시간이
+1분을 초과하며 최신 캐시가 cool이고 자원이 충분할 때만 resourceVersion을 확인하며 호스트와 복제본 1개를
+설정합니다. 대기 종료 시 예약은 만료될 때까지 유지됩니다. 종료 코드 3은 대기, 2는 오류입니다.
+롤아웃은 별도로 확인하세요. 중단 시 도구를 종료하고 복제본을 0으로 줄입니다. 조회와 변경은 원자적이지
+않으며 최종 배치는 Kubernetes가 결정합니다.
+
+전용 Deployment는 복제본 0개, 컨테이너 1개이며 확장 자원 요청량과 제한을 전체 수량에 맞춥니다.
+init 컨테이너, HPA, 기존 pool 주석, 다른 제어기는 제외합니다. Deployment에 공통 접두어
+`airm.ai-computing.io/`로 `start-pool`, `start-model`, `start-target`, `start-accelerator` 주석을
+정책과 동일하게 설정합니다. 이미지와 마운트가 지정 빌드를 사용해야 합니다. 모델 내용 검증이나 장치 ID
+고정은 하지 않습니다. 호스트명 라벨은 노드명과 같고 고유해야 합니다.
+
+제조사는 예시 형식의 ai-rm/start/v1 JSON을 생성할 수 있습니다. 허용 노드별 장치당 전력(W)과 시간당
+비용(0.001센트)을 0 이상의 정수로 제공합니다. 요청 수량을 곱해 한도를 검사하고 캐시 적중, 낮은 비용,
+낮은 전력, 노드명 순으로 선택합니다. 실행별 한도이므로 테넌트 전체 할당량과 권한은 네임스페이스
+ResourceQuota 및 RBAC로 관리하세요. 입력과 클러스터 예약 생성 권한은 신뢰하는 운영자만 관리합니다.
+지정 Deployment 조회·패치, 노드 및 프로파일 목록 조회, 예약 조회·생성 권한이 필요합니다. 차트 권한은 유지됩니다.

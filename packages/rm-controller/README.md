@@ -409,3 +409,33 @@ The capture needs list access to Nodes and AcceleratorProfiles in the same conte
 A fresh, Ready, schedulable node without pressure needs enough healthy profiles and unrequested resource units. The controller conservatively subtracts aggregate requests from the smaller of healthy cards and allocatable units. Individual free card identities are unknown. The result is advisory and ignores other demands, affinity, taints and concurrent changes. The alternative prefers a Cool disk copy even when that can trade off peak performance. Compare both nodes before making a decision.
 
 Exit codes are 0 for a suggestion, 1 for no eligible node and 2 for invalid evidence or inputs. Only `--draft-prefetch` includes an unapplied OnggiPrefetch v1alpha1 object for a missing build on an eligible agent. Check CRD availability and permissions separately. Deadline and hold end are 15 and 60 minutes from analysis. Never apply a replay automatically.
+
+### Optional cold start (v1)
+
+Use a trusted operator-generated [policy](examples/start.json) and [single serve request](examples/start.yaml).
+This path requires the cluster-scoped onggi.io/v1alpha1 OnggiPrefetch CRD with per-node build status and
+lmd-top/agent-state/v2 with an explicit Onggi resource. The bundled component pins alone do not ensure support.
+Keep latest.json fresh by atomically replacing it with lmd-top --json output for this context, resource and pin.
+
+    python -m rm_controller.ready_start --policy examples/start.json --spec examples/start.yaml --snapshot latest.json
+
+Default is read-only. To activate, append `--execute --wait 600`. Every five seconds it reads the snapshot,
+nodes, profiles, Deployment and named reservation again. It can create one fixed-name reservation (15 min deadline,
+60 min end), never overwrite it. Use a unique name per run. Only a matching current Ready generation, node and
+build with more than one minute remaining, fresh cool cache and available capacity allow a version-guarded merge
+patch setting hostname and replicas to one. A timeout leaves the reservation to expire. Exit 3 means pending,
+2 indicates an error. Confirm rollout separately. Stop by scaling the Deployment to zero after stopping the tool.
+The reads and write are not atomic. Kubernetes admission and scheduling remain authoritative.
+
+Prepare a dedicated zero-replica, single-container Deployment with equal extended resource requests/limits
+matching the full count, no init containers, HPA, regular pool annotation or competing reconciler. Set Deployment
+annotations `airm.ai-computing.io/start-pool`, `start-model`, `start-target`, `start-accelerator` (same prefix)
+to the policy values. The image and mounts must already consume that exact build. This tool does not verify model
+contents or pin device IDs. Nodes must have unique hostname labels equal to their names.
+
+Vendor tools can emit ai-rm/start/v1 JSON using the complete example. Nodes are an allowlist. Supply nonnegative
+integer estimates per device in watts and thousandths of a cent/hour. Totals use requested count. Rank within
+limits by cache hit, lower cost, lower power, then node name. These are per-start limits, not metering or aggregate
+tenant quotas. Use namespace ResourceQuota and RBAC. Only trusted operators may control inputs, including the
+cluster-wide create privilege. Grant get/patch on the named Deployment, list nodes and profiles and get/create
+OnggiPrefetch as needed. No chart permissions are changed.
