@@ -387,3 +387,25 @@ What it shows, with these profiles (RNGD, ATOM and `shm` measured, A100 partly e
 ## 📄 License
 
 BSD-3-Clause, as [ai-rm](../../LICENSE).
+
+## Optional build locality comparison
+
+Run `python -m rm_controller.locality` separately from the reconciliation loop. This read-only tool compares a new topology placement with a warm-first alternative on the same eligible nodes. It does not read previous placements, reserve cards, patch workloads or write a ConfigMap. It supports one aggregated pool fitting on one node or one host-local P/D pair with a single explicit vendor.model. Run the normal policy for mixed cards, cross-host links, rebalancing or optimal search.
+
+Use a trusted kubeconfig and a version of lmd-top that reports the optional Onggi field ([integration PR](https://github.com/ai-computing/lmd-top/pull/12)). The pinned P2 store alone does not supply these CRDs. Verify the pin belongs to the model and compiler runtime, and that one unit of the specified resource means one card of the chosen kind. The example uses fictional IDs. Run from packages/rm-controller with rm-core v0.1.2 installed.
+
+```sh
+umask 077
+export LMD_ONGGI=v-0123456789abcdef/b-0123456789ab
+export LMD_ONGGI_RESOURCE=furiosa.ai/rngd LMD_ONGGI_UNITS=2
+lmd-top --json > snapshot.json
+python -m rm_controller.locality --spec examples/spec.yaml \
+  --context "$(kubectl config current-context)" --resource "$LMD_ONGGI_RESOURCE" \
+  --target "$LMD_ONGGI" --snapshot snapshot.json --save-bundle private.json
+```
+
+The capture needs list access to Nodes and AcceleratorProfiles in the same context. Store captures outside Git. Replace `--snapshot snapshot.json --save-bundle private.json` with `--bundle private.json` for offline replay. Both paths check capture and source ages (120 seconds by default, configurable up to 900). Use trusted captures only. Context names cannot authenticate files or prove cluster identity.
+
+A fresh, Ready, schedulable node without pressure needs enough healthy profiles and unrequested resource units. The controller conservatively subtracts aggregate requests from the smaller of healthy cards and allocatable units. Individual free card identities are unknown. The result is advisory and ignores other demands, affinity, taints and concurrent changes. The alternative prefers a Cool disk copy even when that can trade off peak performance. Compare both nodes before making a decision.
+
+Exit codes are 0 for a suggestion, 1 for no eligible node and 2 for invalid evidence or inputs. Only `--draft-prefetch` includes an unapplied OnggiPrefetch v1alpha1 object for a missing build on an eligible agent. Check CRD availability and permissions separately. Deadline and hold end are 15 and 60 minutes from analysis. Never apply a replay automatically.
