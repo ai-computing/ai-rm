@@ -243,3 +243,38 @@ def test_serve_spec_validation(tmp_path):
     dup.write_text(json.dumps({"pools": [{"pool": "q", "model": Q, "serve": {}}] * 2}), encoding="utf-8")
     with pytest.raises(ValueError, match="unique"):
         controller.load_spec(str(dup))
+
+
+@pytest.mark.parametrize("transport", ["shm", "rdma"])
+def test_flexible_prefill_leaves_capacity_for_pinned_decode(transport):
+    cards = [rngd("n", i) for i in range(3)] + [atom("n", 0)]
+    p, d = TopologyPlacement().place_pd(P, D, cards, kv_transport=transport,
+                                       prefill_spec=RoleSpec(None, 2),
+                                       decode_spec=RoleSpec("furiosa.RNGD", 2))
+    assert p.accelerator_ids == ["n/furiosa:0", "n/rebellions:0"]
+    assert d.accelerator_ids == ["n/furiosa:1", "n/furiosa:2"]
+    p, d = TopologyPlacement().place_pd(P, D, cards, kv_transport=transport,
+                                       prefill_spec=RoleSpec(None, 2), used={"n/furiosa:2"},
+                                       decode_spec=RoleSpec("furiosa.RNGD", 2))
+    assert not p.accelerator_ids and not d.accelerator_ids
+
+
+def test_loopback_keeps_shared_card():
+    p, d = TopologyPlacement().place_pd(P, D, [rngd("n", 0), atom("n", 0)], kv_transport="loopback",
+                                       decode_spec=RoleSpec("furiosa.RNGD"))
+    assert p.accelerator_ids == d.accelerator_ids == ["n/furiosa:0"]
+
+
+@pytest.mark.parametrize("count", [0, -1, False, 1.5, "two"])
+@pytest.mark.parametrize("role", ["prefill", "decode", "serve"])
+def test_bad_count_rejected_before_placement(tmp_path, role, count):
+    pool = {"pool": "example", "model": M}
+    if role != "serve":
+        pool.update(prefill={}, decode={}, kv_transport="shm")
+    pool[role] = {"count": count}
+    path = tmp_path / "spec.yaml"
+    path.write_text(json.dumps({"pools": [pool]}))
+    with pytest.raises(ValueError, match="positive integer"):
+        controller.load_spec(str(path))
+    with pytest.raises(ValueError, match="positive integer"):
+        RoleSpec(None, count)

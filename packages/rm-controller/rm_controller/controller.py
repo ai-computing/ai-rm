@@ -71,6 +71,20 @@ def load_spec(path: str) -> dict:
         raise ValueError(f"{path}: placement must be one of {POLICIES}")
     if not isinstance(spec.get("mixed_roles", MIXED_ROLES), bool):
         raise ValueError(f"{path}: mixed_roles must be true or false")
+    for p in spec["pools"]:
+        if not isinstance(p, dict):
+            raise ValueError(f"{path}: each pool must be a mapping")
+        for role in ("serve", "prefill", "decode"):
+            settings = p.get(role)
+            if settings is None:
+                continue
+            if not isinstance(settings, dict):
+                raise ValueError(f"{path}: {role} must be a mapping")
+            count = settings.get("count", 1)
+            if isinstance(count, str) and count.isdecimal():
+                count = int(count)
+            if type(count) is not int or count < 1:
+                raise ValueError(f"{path}: {role} count must be a positive integer")
     names = [p.get("pool") for p in spec["pools"]]
     if len(set(names)) != len(names):
         raise ValueError(f"{path}: pool names must be unique")
