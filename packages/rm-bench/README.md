@@ -265,3 +265,18 @@ went to `hetero-llm-d/monitoring/`.
 ## 📄 License
 
 BSD-3-Clause ([LICENSE](LICENSE)). Downloaded traces keep their own licenses (see `ATTRIBUTION.md` next to them).
+
+### Offline integration report v1
+
+From the repository root, capture two independent successful runs under the same workload,
+gateway configuration, accelerator count, cache conditions and concurrency. Record hardware,
+software versions, errors and warm-up separately. Vary only the policy being evaluated.
+
+    python tools/integration_report.py --before results/a.json --after results/b.json --out pair.html > pair.json
+
+Use fresh paths. Optionally add `--locality recommendation.json` and/or `--start gate.json` from the
+respective controller CLIs. Snapshot-only reports also work. Review identifiers before sharing.
+Each panel is independent. Run IDs must differ and model, workload and KV transport tags must match.
+The tool recognizes sim- model names as simulation. Other results remain unverified. Repeat paired
+trials in alternating order before drawing conclusions. These four metrics do not measure startup
+time, power, or total cost.
