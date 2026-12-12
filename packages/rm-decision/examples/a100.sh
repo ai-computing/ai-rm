@@ -5,6 +5,9 @@ cd "$(dirname "$0")/.."
 dir="${RUN_DIR:-runs/a100}"
 mkdir -p "$dir"
 case "${1:-help}" in
+  lab)
+    exec python examples/lab.py
+    ;;
   serve0|serve1)
     gpu="${1#serve}"
     export CUDA_VISIBLE_DEVICES="$gpu"
@@ -37,6 +40,18 @@ PY
       sleep 1
     done
     ;;
+  auto)
+    # Keep both serving GPUs free. On this path training uses CPU only.
+    export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1
+    init=()
+    if [[ ${ENGINE:-logit} == dt && ${INITIAL:-} != "" ]]; then init=(--initial "$INITIAL"); fi
+    exec python -m rm_decision.loop "${init[@]}" --state "$dir/auto" --probe \
+      --ports "${BASE_PORT:-8000}" "$((${BASE_PORT:-8000} + 1))" \
+      --model "${MODEL_ID:?set MODEL_ID}" --pool "${POOL:-lab-a100}" \
+      --speed "${SPEED:?set SPEED in tokens/s}" --slo "${SLO_MS:?set SLO_MS}" \
+      --engine "${ENGINE:-logit}" --cycles "${CYCLES:-0}" --interval "${INTERVAL:-300}" \
+      --minimum 768 --holdout 384 --every 768
+    ;;
   train)
     export CUDA_VISIBLE_DEVICES=0,1
     python -m rm_decision train "$dir/train.jsonl" "$dir/logit.json"
@@ -46,5 +61,5 @@ PY
       python -m rm_decision shadow "$dir/test.jsonl" "$dir/$model.json" > "$dir/$model-shadow.jsonl"
     done
     ;;
-  *) echo "Usage: bash examples/a100.sh {serve0|serve1|pilot|collect|train}" >&2; exit 2 ;;
+  *) echo "Usage: bash examples/a100.sh {serve0|serve1|pilot|collect|lab|auto|train}" >&2; exit 2 ;;
 esac
