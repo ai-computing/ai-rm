@@ -22,6 +22,7 @@
   <a href="docs/architecture.md"><b>Architecture</b></a> ·
   <a href="docs/engine-integration.md"><b>Optimus Prime</b></a> ·
   <a href="docs/components/README.md"><b>Components</b></a> ·
+  <a href="examples/vendor-provider/README.md"><b>Vendor starter</b></a> ·
   <a href="docs/status.md"><b>Status</b></a> ·
   <a href="docs/README.md"><b>Docs</b></a>
 </p>

@@ -2,9 +2,9 @@ name: packages
 
 on:
   push:
-    paths: ["packages/**", ".github/workflows/packages.yml"]
+    paths: ["packages/**", "examples/vendor-provider/**", ".github/workflows/packages.yml"]
   pull_request:
-    paths: ["packages/**", ".github/workflows/packages.yml"]
+    paths: ["packages/**", "examples/vendor-provider/**", ".github/workflows/packages.yml"]
 
 jobs:
   test:
@@ -29,3 +29,10 @@ jobs:
         run: python -m pytest -q tests
       - name: Contract checks
         run: python -m rm_core.conformance
+      - name: Vendor provider example
+        if: matrix.package == 'rm-controller'
+        working-directory: examples/vendor-provider
+        run: |
+          python -m pip install .
+          python -m pytest -q test_export.py
+          AIRM_EXAMPLE_FIXTURE=1 python export.py --provider example-device --kind other.ExampleV1 --resource example.org/card --tenant team-a=1 --tenant team-b=3
