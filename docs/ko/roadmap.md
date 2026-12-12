@@ -1,6 +1,8 @@
 # 로드맵: 격차 메우기
 
 [English](../roadmap.md)
+학습 기반 라우팅은 [#82](https://github.com/ai-computing/ai-rm/issues/82)에서 추적합니다. [모델 비교와 후속 실험](../../packages/rm-decision/README.ko.md#라우팅-모델-선택)을 참고하세요.
+
 
 최신 시스템(llm-d, NVIDIA Dynamo, vLLM + NIXL/LMCache, Mooncake, DistServe/Splitwise, HexGen-2/Helix/ThunderServe)과
 비교한 결과, ai-rm만 제공하는 것이 하나 있었습니다. **서로 다른 벤더**의 NPU에 걸친 prefill/decode 분리 서빙과,
