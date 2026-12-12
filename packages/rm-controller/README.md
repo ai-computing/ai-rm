@@ -424,7 +424,7 @@ nodes, profiles, Deployment and named reservation again. It can create one fixed
 60 min end), never overwrite it. Use a unique name per run. Only a matching current Ready generation, node and
 build with more than one minute remaining, fresh cool cache and available capacity allow a version-guarded merge
 patch setting hostname and replicas to one. A timeout leaves the reservation to expire. Exit 3 means pending,
-2 indicates an error. Confirm rollout separately. Stop by scaling the Deployment to zero after stopping the tool.
+2 indicates an error. By default, confirm rollout separately. Stop by scaling the Deployment to zero after stopping the tool.
 The reads and write are not atomic. Kubernetes admission and scheduling remain authoritative.
 
 Prepare a dedicated zero-replica, single-container Deployment with equal extended resource requests/limits
@@ -439,3 +439,22 @@ limits by cache hit, lower cost, lower power, then node name. These are per-star
 tenant quotas. Use namespace ResourceQuota and RBAC. Only trusted operators may control inputs, including the
 cluster-wide create privilege. Grant get/patch on the named Deployment, list nodes and profiles and get/create
 OnggiPrefetch as needed. No chart permissions are changed.
+
+#### Monitor a cold start and optionally restore dormant settings
+
+    python -m rm_controller.ready_start --policy examples/start.json --spec examples/start.yaml --snapshot latest.json --execute --wait 600 --rollout-timeout 720
+
+The rollout clock starts after the activation patch returns. Allow 1–3600 seconds, preferably longer than
+the Deployment progressDeadlineSeconds. The tool reads the Deployment about every five seconds. An in-flight
+kubectl read may extend the interval. Without this flag, existing patch-only behavior is unchanged.
+Check the JSON rollout field separately from action=patched. Exit 0 with rollout=available means Kubernetes
+reports one updated, ready and available replica for this generation. It does not verify the loaded build
+or first inference. Configure a meaningful readiness probe.
+
+Exit 4 means deadline_exceeded, timeout or ownership_lost. Only adding `--rollback-on-failure` permits
+restoring replicas to zero and removing a hostname selector added by this invocation on a current
+ProgressDeadlineExceeded condition. Existing selectors remain intact. A replacement, deletion, revision
+or spec change, stale status, timeout or read failure cannot trigger restoration. A conflicting write
+is never retried. rollback=patch_accepted still requires checking scale-down. Reservations expire separately.
+On exit 2 (including an ambiguous API failure) or interruption inspect the Deployment before retrying.
+Monitoring runs only in this process and does not resume a previous activation.

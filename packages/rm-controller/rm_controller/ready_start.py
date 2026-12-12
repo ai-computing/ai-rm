@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from . import apply, controller, locality
+from . import apply, controller, locality, rollout
 
 PREFIX = "airm.ai-computing.io/"
 PREFETCH = "onggiprefetches.onggi.io"
@@ -99,11 +99,15 @@ def ready(obj, target, node, now):
             and rows[0]["variantID"] == variant and rows[0]["buildID"] == build)
 
 
-def reconcile(spec, data, policy, run, *, execute=False, now=None):
+def reconcile(spec, data, policy, run, *, execute=False, now=None, rollout_timeout=0, rollback=False):
+    if not 0 <= rollout_timeout <= 3600 or (rollout_timeout and not execute) or (rollback and not rollout_timeout):
+        raise ValueError("rollout monitoring requires execution and rollback requires monitoring")
     namespace, deployment, reservation = [_name(policy[k]) for k in ("namespace", "deployment", "reservation")]
     dep_args = ["-n", namespace, "deployment", deployment]
     dep = run("get", *dep_args)
     check_deployment(dep, policy, locality._request(spec)[1])
+    if rollout_timeout:
+        rollout.identity(dep)
     obj = run("get", PREFETCH, reservation, "--ignore-not-found")
     now = int(time.time()) if now is None else now
     plan = select(spec, data, policy, now, obj["spec"]["nodes"][0] if obj else None)
@@ -121,9 +125,12 @@ def reconcile(spec, data, policy, run, *, execute=False, now=None):
         return dict(plan, action="waiting")
     patch = {"metadata": {"resourceVersion": dep["metadata"]["resourceVersion"]},
              "spec": {"replicas": 1, "template": {"spec": {"nodeSelector": {apply.HOSTNAME: node}}}}}
+    result = dict(plan, action="patched" if execute else "would_patch", patch=patch)
     if execute:
-        run("patch", *dep_args, "--type=merge", "-p", json.dumps(patch))
-    return dict(plan, action="patched" if execute else "would_patch", patch=patch)
+        started = run("patch", *dep_args, "--type=merge", "-p", json.dumps(patch))
+        if rollout_timeout:
+            result.update(rollout.monitor(dep, started, node, run, dep_args, rollout_timeout, rollback))
+    return result
 
 
 def main(argv=None):
@@ -132,7 +139,15 @@ def main(argv=None):
         parser.add_argument("--" + arg, type=Path, required=True)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--wait", type=int, default=0, help="poll for readiness for up to 900 seconds")
+    parser.add_argument("--rollout-timeout", type=int, default=0,
+                        help="after activation, observe Deployment availability for up to 3600 seconds")
+    parser.add_argument("--rollback-on-failure", action="store_true",
+                        help="restore dormant settings on confirmed ProgressDeadlineExceeded only")
     args = parser.parse_args(argv)
+    if not 0 <= args.rollout_timeout <= 3600 or (args.rollout_timeout and not args.execute):
+        parser.error("--rollout-timeout requires --execute and 1..3600 seconds")
+    if args.rollback_on_failure and not args.rollout_timeout:
+        parser.error("--rollback-on-failure requires --rollout-timeout")
     if not 0 <= args.wait <= 900 or (args.wait and not args.execute):
         parser.error("--wait requires --execute and a duration of 1..900 seconds")
     try:
@@ -149,7 +164,8 @@ def main(argv=None):
         until = time.monotonic() + args.wait
         while True:
             data = locality.capture(context, json.loads(args.snapshot.read_text(encoding="utf-8")))
-            result = reconcile(spec, data, policy, run, execute=args.execute)
+            result = reconcile(spec, data, policy, run, execute=args.execute,
+                               rollout_timeout=args.rollout_timeout, rollback=args.rollback_on_failure)
             if result["action"] not in ("created", "waiting") or time.monotonic() + 5 >= until:
                 break
             time.sleep(5)
@@ -157,6 +173,8 @@ def main(argv=None):
             subprocess.SubprocessError, yaml.YAMLError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2))
+    if result.get("rollout") in ("deadline_exceeded", "ownership_lost", "timeout"):
+        return 4
     return 3 if result["action"] in ("created", "waiting") else 0
 
 

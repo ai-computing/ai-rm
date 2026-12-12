@@ -390,7 +390,7 @@ Deployment와 지정한 예약을 다시 조회합니다. 실행마다 고유 �
 기존 예약을 덮어쓰지 않습니다(마감 15분, 종료 60분). 최신 세대와 대상 노드·빌드가 Ready이고 잔여 시간이
 1분을 초과하며 최신 캐시가 cool이고 자원이 충분할 때만 resourceVersion을 확인하며 호스트와 복제본 1개를
 설정합니다. 대기 종료 시 예약은 만료될 때까지 유지됩니다. 종료 코드 3은 대기, 2는 오류입니다.
-롤아웃은 별도로 확인하세요. 중단 시 도구를 종료하고 복제본을 0으로 줄입니다. 조회와 변경은 원자적이지
+기본 설정에서는 롤아웃을 별도로 확인하세요. 중단 시 도구를 종료하고 복제본을 0으로 줄입니다. 조회와 변경은 원자적이지
 않으며 최종 배치는 Kubernetes가 결정합니다.
 
 전용 Deployment는 복제본 0개, 컨테이너 1개이며 확장 자원 요청량과 제한을 전체 수량에 맞춥니다.
@@ -404,3 +404,20 @@ init 컨테이너, HPA, 기존 pool 주석, 다른 제어기는 제외합니다.
 낮은 전력, 노드명 순으로 선택합니다. 실행별 한도이므로 테넌트 전체 할당량과 권한은 네임스페이스
 ResourceQuota 및 RBAC로 관리하세요. 입력과 클러스터 예약 생성 권한은 신뢰하는 운영자만 관리합니다.
 지정 Deployment 조회·패치, 노드 및 프로파일 목록 조회, 예약 조회·생성 권한이 필요합니다. 차트 권한은 유지됩니다.
+
+#### 콜드 스타트 관찰 및 선택적 복구
+
+    python -m rm_controller.ready_start --policy examples/start.json --spec examples/start.yaml --snapshot latest.json --execute --wait 600 --rollout-timeout 720
+
+시작 패치 응답 후 1~3600초 동안 약 5초마다 Deployment를 조회합니다. Deployment의 progressDeadlineSeconds보다
+긴 시간으로 설정하세요. 진행 중인 kubectl 조회 때문에 실제 대기 시간이 더 길어질 수 있습니다. 이 옵션을 생략하면
+기존처럼 패치 요청까지만 처리합니다. JSON의 action=patched와 rollout 값을 구분하세요. 종료 코드 0과
+rollout=available은 Kubernetes가 해당 세대에서 갱신된 복제본 한 개의 준비 및 가용 상태를 확인했다는 의미입니다.
+실제 로드된 빌드와 첫 추론은 별도 검증이 필요합니다. 서비스에 맞는 readiness probe를 설정하세요.
+
+종료 코드 4는 deadline_exceeded, timeout, ownership_lost 중 하나입니다. `--rollback-on-failure`를 추가하면
+현재 세대에서 ProgressDeadlineExceeded가 확인될 때만 복제본을 0개로 되돌리고 이번 실행이 추가한 호스트명
+조건만 제거합니다. 기존 조건은 유지됩니다. 배포 교체·삭제, 세대나 명세 변경, 오래된 상태, 시간 초과 또는 조회
+실패 시 복구하지 않습니다. 쓰기 충돌은 재시도하지 않습니다. rollback=patch_accepted 이후에도 실제 축소 여부를
+확인하세요. 예약은 별도로 만료됩니다. API 응답이 불확실한 경우를 포함해 종료 코드 2 또는 실행 중단 시 재시도 전에
+Deployment를 확인하세요. 감시는 현재 프로세스에서만 실행하며 이전 실행을 이어받지 않습니다.
