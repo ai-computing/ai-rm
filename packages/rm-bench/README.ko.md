@@ -249,3 +249,16 @@ uv run python loadgen/replay_vllm_azure2024.py --csv hf-cache/AzureLLMInferenceT
 ## 📄 라이선스
 
 BSD-3-Clause ([LICENSE](LICENSE)). 받은 트레이스는 각자의 라이선스를 따릅니다(옆의 `ATTRIBUTION.md` 참고).
+
+### 오프라인 통합 보고서 v1
+
+저장소 루트에서 워크로드, 게이트웨이 설정, 가속기 수, 캐시 조건, 동시성을 맞춰 두 번 독립 실행합니다.
+장비, 소프트웨어 버전, 오류와 워밍업은 따로 기록하고 비교할 정책만 변경하세요.
+
+    python tools/integration_report.py --before results/a.json --after results/b.json --out pair.html > pair.json
+
+새 파일 경로를 사용하세요. 컨트롤러 CLI 결과를 `--locality recommendation.json`, `--start gate.json`으로
+추가하거나 스냅샷만 사용할 수 있습니다. 공유 전에 식별 정보를 검토하세요. 각 패널은 독립적입니다.
+실행 ID는 달라야 하고 모델, 워크로드, KV 전송 태그는 일치해야 합니다. sim- 모델은 시뮬레이션으로,
+나머지는 미검증으로 표시합니다. 실행 순서를 바꿔 여러 차례 반복 비교하세요. 네 지표에는 시작 시간,
+실측 전력 및 총비용이 포함되지 않습니다.
