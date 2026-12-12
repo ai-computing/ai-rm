@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [rm-bench, rm-controller]
+        package: [rm-bench, rm-controller, rm-decision]
     steps:
       - uses: actions/checkout@v4
         with:

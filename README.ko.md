@@ -19,6 +19,7 @@
 
 <p>
   <a href="docs/ko/getting-started.md"><b>시작하기</b></a> ·
+  <a href="packages/rm-decision/README.ko.md"><b>공개 라우팅 모델</b></a> ·
   <a href="docs/ko/architecture.md"><b>아키텍처</b></a> ·
   <a href="docs/ko/engine-integration.md"><b>Optimus Prime</b></a> ·
   <a href="docs/components/README.md"><b>구성요소</b></a> ·
