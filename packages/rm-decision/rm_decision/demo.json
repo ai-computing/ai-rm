@@ -1,0 +1,29 @@
+{
+  "schema": "ai-rm/ttft-logit/v1",
+  "features": [
+    "bias",
+    "queue_log",
+    "running_log",
+    "kv_fraction",
+    "prefill_budget_log",
+    "prefix_fraction"
+  ],
+  "weights": [
+    -2.065285041392501,
+    0.8798717103093999,
+    0.19422593976990876,
+    0.3795835571043424,
+    2.380283033495787,
+    -0.963516480852275
+  ],
+  "scope": {
+    "source": "synthetic",
+    "pool": "demo",
+    "model": "sim-model",
+    "role": "serve"
+  },
+  "observations": 1024,
+  "prior": 0.455078125,
+  "trained_until_ms": 10240300,
+  "xy_sha256": "eb15182761f94da799bccbd52387b566c81df51cf83fa93e7e82f0eb70b18ef3"
+}

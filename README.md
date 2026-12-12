@@ -19,6 +19,7 @@
 
 <p>
   <a href="docs/getting-started.md"><b>Getting started</b></a> ·
+  <a href="packages/rm-decision/README.md"><b>Open routing model</b></a> ·
   <a href="docs/architecture.md"><b>Architecture</b></a> ·
   <a href="docs/engine-integration.md"><b>Optimus Prime</b></a> ·
   <a href="docs/components/README.md"><b>Components</b></a> ·

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rm-decision"
+version = "0.1.0"
+description = "Local CPU shadow scoring for AI-RM routing traces"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+rm-decision = "rm_decision.__main__:main"
+
+[tool.setuptools]
+packages = ["rm_decision"]
+
+[tool.setuptools.package-data]
+rm_decision = ["demo.json", "demo-mlp.json"]
