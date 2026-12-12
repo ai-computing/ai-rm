@@ -280,3 +280,7 @@ Each panel is independent. Run IDs must differ and model, workload and KV transp
 The tool recognizes sim- model names as simulation. Other results remain unverified. Repeat paired
 trials in alternating order before drawing conclusions. These four metrics do not measure startup
 time, power, or total cost.
+
+The start panel treats patch-only input as unverified. Monitored starts include generation,
+rollout and rollback fields. Availability does not prove successful inference. After a rollback
+request verify scale-down separately. Contradictory outcomes fail report generation.

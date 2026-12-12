@@ -46,3 +46,33 @@ def test_snapshots_escape_and_omit_payloads():
     start = dict(action="patched", node="x", units=1, watts=10, millicents_hour=10, patch="private")
     output = ir.html(ir.report(locality=loc, start=start))
     assert "&lt;script&gt;" in output and "<script>" not in output and "private" not in output
+
+
+def gate(**fields):
+    return dict(node="b", units=2, watts=200, millicents_hour=100, action="patched",
+                patch="omit-me", **fields)
+
+
+@pytest.mark.parametrize("outcome,label", [("available", "inference unverified"),
+                                           ("deadline_exceeded", "Rollout failed"),
+                                           ("timeout", "Observation timed out"),
+                                           ("ownership_lost", "Deployment changed")])
+def test_rollout_panel(outcome, label):
+    rollback = "patch_accepted" if outcome == "deadline_exceeded" else "none"
+    data = ir.report(start=gate(generation=2, rollout=outcome, rollback=rollback))
+    output = ir.html(data)
+    assert label in output and "omit-me" not in output
+    assert ("scale-down unverified" in output) == (rollback == "patch_accepted")
+    assert data["start"]["generation"] == 2
+
+
+def test_patch_only_stays_unverified():
+    assert "Rollout unverified" in ir.html(ir.report(start=gate()))
+
+
+@pytest.mark.parametrize("fields", [dict(generation=1), dict(rollout="available", rollback="patch_accepted", generation=1),
+                                    dict(rollout="unknown", rollback="none", generation=1),
+                                    dict(rollout="available", rollback="none", generation=True)])
+def test_inconsistent_evidence(fields):
+    with pytest.raises(ValueError):
+        ir.report(start=gate(**fields))
