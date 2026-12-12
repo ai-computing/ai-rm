@@ -209,6 +209,10 @@ chart를 위한 pod template annotation `airm.ai-computing.io/accelerator-ids`. 
 빈 결정은 Deployment를 건드리지 않습니다. `--apply --dry-run`은 `{"document", "patches"}`를 출력합니다. `--apply`가 없으면
 이전처럼 ConfigMap만 씁니다.
 
+컨트롤러는 필수 노드 배치 조건을 관리합니다. 기존 노드 선호 조건은 유지하며 이 조건만으로는 다시 패치하지 않습니다.
+삭제 중인 Deployment는 건너뜁니다. 복제본을 0으로 줄일 때를 포함해 패치에 조회 시점의 Deployment resourceVersion을 넣습니다.
+충돌이 발생하면 최신 상태를 다시 조회하도록 명령을 재실행하세요. ConfigMap과 각 Deployment는 개별적으로 갱신됩니다.
+
 ## 📊 시뮬레이션: topology 대 optimal
 
 `python -m rm_controller.sim --compare`는 트레이스 통계([워크로드 트레이스](../../docs/ko/workload-traces.md)의 길이 분위수,
