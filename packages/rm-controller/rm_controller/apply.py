@@ -66,6 +66,12 @@ def patches(doc, deployments: Sequence[dict], cards: Sequence[Accelerator],
         meta = dep.get("metadata") or {}
         ann = meta.get("annotations") or {}
         name, pool, role = meta["name"], ann.get(POOL_ANNOTATION), ann.get(ROLE_ANNOTATION, "serve")
+        if meta.get("deletionTimestamp"):
+            out.append({"name": name, "patch": None, "note": "terminating"})
+            continue
+        patch_meta = {"annotations": {GENERATION_ANNOTATION: str(doc.generation)}}
+        if meta.get("resourceVersion"):
+            patch_meta["resourceVersion"] = meta["resourceVersion"]
         d = decisions.get((pool, role))
         if d is None:
             out.append({"name": name, "patch": None, "note": f"no decision for pool {pool} role {role}"})
@@ -79,19 +85,21 @@ def patches(doc, deployments: Sequence[dict], cards: Sequence[Accelerator],
                 out.append({"name": name, "patch": None, "note": "up to date"})
             else:
                 out.append({"name": name, "note": f"{role} of {pool}: no {kind} cards in the decision",
-                            "patch": {"metadata": {"annotations": {GENERATION_ANNOTATION: str(doc.generation)}},
+                            "patch": {"metadata": patch_meta,
                                       "spec": {"replicas": 0}}})
             continue
         replicas, affinity, ids = desired(d, by_id, groups or {}, kind)
         spec = dep.get("spec") or {}
         tmpl = spec.get("template") or {}
         current_affinity = ((tmpl.get("spec") or {}).get("affinity") or {}).get("nodeAffinity")
-        same = (spec.get("replicas") == replicas and current_affinity == affinity["nodeAffinity"]
+        required = "requiredDuringSchedulingIgnoredDuringExecution"
+        same = (spec.get("replicas") == replicas
+                and (current_affinity or {}).get(required) == affinity["nodeAffinity"][required]
                 and ((tmpl.get("metadata") or {}).get("annotations") or {}).get(IDS_ANNOTATION) == ids)
         if same:
             out.append({"name": name, "patch": None, "note": "up to date"})
             continue
-        patch = {"metadata": {"annotations": {GENERATION_ANNOTATION: str(doc.generation)}},
+        patch = {"metadata": patch_meta,
                  "spec": {"replicas": replicas,
                           "template": {"metadata": {"annotations": {IDS_ANNOTATION: ids}},
                                        "spec": {"affinity": affinity}}}}

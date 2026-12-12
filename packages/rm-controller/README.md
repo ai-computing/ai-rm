@@ -220,6 +220,11 @@ routing weights; the gateway must split traffic by them (the simulator does).
 A Deployment that already matches gets no patch; an empty decision leaves its Deployment alone. `--apply --dry-run` prints
 `{"document", "patches"}`. Without `--apply` only the ConfigMap is written, as before.
 
+The controller manages required node affinity. Existing preferred rules are preserved and do
+not trigger another patch. Terminating Deployments are skipped. Patches include the observed
+Deployment resourceVersion, including scale-down to zero. On conflict, rerun with a fresh read.
+The ConfigMap and individual Deployment updates are separate writes.
+
 ## 📊 Simulation: topology vs optimal
 
 `python -m rm_controller.sim --compare` replays trace statistics (length quantiles, mean rate and 60 s peak/mean from

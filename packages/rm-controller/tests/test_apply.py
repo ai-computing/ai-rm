@@ -105,3 +105,30 @@ def test_serve_pool_deployment_follows_its_decision(tmp_path):
     got = dict(io.patched)
     assert {n: p["spec"]["replicas"] for n, p in got.items()} == {"qwen": 1, "pre": 1, "dec": 1}
     assert got["qwen"]["spec"]["template"]["metadata"]["annotations"][apply.IDS_ANNOTATION] == "npu-node-1/furiosa:3"
+
+
+def test_preferred_rules_do_not_cause_repeated_patches():
+    entries, _ = controller.plan(_spec_obj(), POOL, {"npu-node-2"})
+    doc, _ = document.build(entries, document.parse(None), "topology")
+    deployment = dep("dec", "decode")
+    deployment["spec"] = apply.patches(doc, [deployment], POOL)[0]["patch"]["spec"]
+    node = deployment["spec"]["template"]["spec"]["affinity"]["nodeAffinity"]
+    node["preferredDuringSchedulingIgnoredDuringExecution"] = [
+        {"weight": 1, "preference": {"matchExpressions": [{"key": "ssd", "operator": "Exists"}]}}]
+    assert apply.patches(doc, [deployment], POOL)[0]["patch"] is None
+    node["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"] = []
+    patch = apply.patches(doc, [deployment], POOL)[0]["patch"]
+    assert set(patch["spec"]["template"]["spec"]["affinity"]["nodeAffinity"]) == {
+        "requiredDuringSchedulingIgnoredDuringExecution"}
+
+
+def test_apply_guards_normal_and_scale_down_writes(tmp_path):
+    active, unused, deleting = [dep(name, "decode", replicas=1) for name in ("a", "b", "c")]
+    active["metadata"]["resourceVersion"] = "123"
+    unused["metadata"]["resourceVersion"] = "456"
+    unused["metadata"]["annotations"][apply.ACCEL_ANNOTATION] = "furiosa.RNGD"
+    deleting["metadata"]["deletionTimestamp"] = "2026-12-01T12:00:00Z"
+    io = ApplyIO([active, unused, deleting])
+    assert controller.run_once(_spec(tmp_path), io, namespace="llm-serving", dry_run=False, apply=True) == 0
+    assert [(name, p["metadata"]["resourceVersion"], p["spec"]["replicas"])
+            for name, p in io.patched] == [("a", "123", 2), ("b", "456", 0)]
