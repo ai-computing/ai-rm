@@ -114,3 +114,19 @@ def test_spec_change_is_placed_fresh(tmp_path):
     spec["pools"][0]["decode"]["count"] = 2
     run(spec, io)
     assert _ids(io) == [["npu-node-1/furiosa:0"], ["npu-node-1/furiosa:1", "npu-node-1/furiosa:3"]]
+
+
+def test_same_vendor_different_device_requires_new_placement():
+    cards = [rngd("n", 0), rngd("n", 1), dataclasses.replace(rngd("n", 2), model="NEXT")]
+    for role in ("serve", "decode"):
+        settings = {"pool": "chat", "model": M, role: {"accelerator": "furiosa.RNGD"}}
+        if role == "decode":
+            settings.update(prefill={"accelerator": "furiosa.RNGD"}, kv_transport="shm")
+        spec = {"pools": [settings]}
+        io = LiveIO(cards)
+        run(spec, io)
+        settings[role]["accelerator"] = "furiosa.NEXT"
+        run(spec, io)
+        assert _ids(io)[-1] == ["n/furiosa:2"]
+        run(spec, io)
+        assert document.parse(io.cm).generation == 2

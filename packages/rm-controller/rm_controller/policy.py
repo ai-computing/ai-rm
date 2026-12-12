@@ -62,6 +62,10 @@ class RoleSpec:
     accelerator: Optional[str] = None   # vendor.model filter, None = any
     count: int = 1
 
+    def __post_init__(self):
+        if type(self.count) is not int or self.count < 1:
+            raise ValueError("role count must be a positive integer")
+
 
 ANY = RoleSpec()
 
@@ -110,7 +114,17 @@ class TopologyPlacement:
         groups = ({n: [a for a in free if a.node == n] for n in sorted({a.node for a in free})}
                   if same_node else {"*": free})
         for node, cands in groups.items():
-            p = pick(cands, prefill_spec, "prefill", prefill)
+            # Flexible prefill may take only the surplus of the kind required
+            # by decode. Preserve prefill ranking among feasible assignments.
+            available = cands
+            if not share_card and not prefill_spec.accelerator and decode_spec.accelerator:
+                matching = [a for a in cands if kind_of(a) == decode_spec.accelerator]
+                if len(matching) < decode_spec.count:
+                    continue
+                matching.sort(key=_rank("prefill", prefill.precision))
+                reserved = {a.id for a in matching[-decode_spec.count:]}
+                available = [a for a in cands if a.id not in reserved]
+            p = pick(available, prefill_spec, "prefill", prefill)
             if not p:
                 continue
             d = pick(cands, decode_spec, "decode", decode, exclude=() if share_card else {a.id for a in p})

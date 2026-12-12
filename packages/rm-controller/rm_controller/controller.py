@@ -44,6 +44,7 @@ import argparse
 import json
 import sys
 import time
+from collections import Counter
 from typing import Dict, List, Optional, Tuple
 
 import yaml
@@ -71,6 +72,20 @@ def load_spec(path: str) -> dict:
         raise ValueError(f"{path}: placement must be one of {POLICIES}")
     if not isinstance(spec.get("mixed_roles", MIXED_ROLES), bool):
         raise ValueError(f"{path}: mixed_roles must be true or false")
+    for p in spec["pools"]:
+        if not isinstance(p, dict):
+            raise ValueError(f"{path}: each pool must be a mapping")
+        for role in ("serve", "prefill", "decode"):
+            settings = p.get(role)
+            if settings is None:
+                continue
+            if not isinstance(settings, dict):
+                raise ValueError(f"{path}: {role} must be a mapping")
+            count = settings.get("count", 1)
+            if isinstance(count, str) and count.isdecimal():
+                count = int(count)
+            if type(count) is not int or count < 1:
+                raise ValueError(f"{path}: {role} count must be a positive integer")
     names = [p.get("pool") for p in spec["pools"]]
     if len(set(names)) != len(names):
         raise ValueError(f"{path}: pool names must be unique")
@@ -103,8 +118,18 @@ def _group(perf: Optional[prof.Profiles], kind: Optional[str]) -> int:
     return perf.devices[kind].group if perf and kind in perf.devices else 1
 
 
-def _shape(ids) -> Tuple[int, Tuple[str, ...]]:
-    return len(ids), tuple(sorted(i.split("/", 1)[1].split(":")[0] for i in ids))
+def _compatible_shape(old, fresh, cards) -> bool:
+    """An ID encodes vendor but not model. Check surviving devices by full kind."""
+    desired = Counter(kind_of(cards[i]) for i in fresh)
+    known = Counter(kind_of(cards[i]) for i in old if i in cards)
+    if known - desired:
+        return False
+    missing = [i for i in old if i not in cards]
+    if not missing:
+        return known == desired
+    # The repair path can infer the missing kind only for a homogeneous role.
+    return (len(desired) == 1 and len(old) == len(fresh)
+            and all(i.split("/", 1)[1].split(":")[0] == cards[fresh[0]].vendor for i in missing))
 
 
 def _lost_why(card_id: str, cards: Dict[str, Accelerator], policy, used) -> str:
@@ -124,7 +149,7 @@ def _reuse(pool: str, fresh: Tuple[PlacementDecision, PlacementDecision], prev: 
     old = (prev.get((pool, "prefill")), prev.get((pool, "decode")))
     if not all(o and o.accelerator_ids for o in old) or not all(f.accelerator_ids for f in fresh):
         return fresh
-    if any(o.kv_transport != f.kv_transport or _shape(o.accelerator_ids) != _shape(f.accelerator_ids)
+    if any(o.kv_transport != f.kv_transport or not _compatible_shape(o.accelerator_ids, f.accelerator_ids, cards)
            for o, f in zip(old, fresh)):
         return fresh      # the spec, the policy's choice of counts/types, or the rebalancer changed the shape
     ok = lambda i: i in cards and policy.usable(cards[i]) and i not in used  # noqa: E731
@@ -174,7 +199,7 @@ def _reuse_serve(old, fresh: PlacementDecision, cards: Dict[str, Accelerator], p
     """Keep an aggregated pool's previous cards while the spec asks for the same shape and they are usable."""
     if old is None or not old.accelerator_ids or not fresh.accelerator_ids:
         return fresh
-    if _shape(old.accelerator_ids) != _shape(fresh.accelerator_ids):
+    if not _compatible_shape(old.accelerator_ids, fresh.accelerator_ids, cards):
         return fresh
     if all(i in cards and policy.usable(cards[i]) and i not in used for i in old.accelerator_ids):
         return old.decision
